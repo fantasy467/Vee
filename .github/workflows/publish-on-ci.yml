@@ -1,0 +1,50 @@
+name: Publish release from Vee-Code CI
+
+on:
+  push:
+    branches:
+      - ci-release
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vee-public-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout incoming release commit
+        uses: actions/checkout@v5
+
+      - name: Publish GitHub Release (APK + sha256 + latest.json)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          eval "$(python3 -c "import json,shlex;d=json.load(open('latest.json'));m={'CODE':'versionCode','NAME':'versionName','APK':'apk','TAG':'tag','SHA':'sha256'};print('\n'.join(k+'='+shlex.quote(str(d[v])) for k,v in m.items()))")"
+          test -f "$APK"
+          test -f "${APK}.sha256"
+          test -f latest.json
+          TITLE="Vee ${NAME} (build ${CODE})"
+          NOTES=$(printf '%s\n' \
+            "Vee Android 微博客户端（第三方非官方）自动构建发布。" \
+            "" \
+            "- versionCode: ${CODE}" \
+            "- versionName: ${NAME}" \
+            "- APK: ${APK}" \
+            "- SHA-256: ${SHA}" \
+            "- 签名证书 SHA-256: cccc656ad127edbb7f950f8bc5c419df172d001fbf5647a19e426efd653fbaf6（与历史 Vee 包一致，可直接覆盖安装）" \
+            "- 源码仓库为私有；本仓库只提供安装包、校验文件与更新清单。")
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" "$APK" "${APK}.sha256" latest.json \
+              -R "$GITHUB_REPOSITORY" --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release upload "$TAG" "$APK" "${APK}.sha256" latest.json \
+              -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --title "$TITLE" --notes "$NOTES" --latest
+          fi
+          echo "Published $TAG to https://github.com/$GITHUB_REPOSITORY/releases"
