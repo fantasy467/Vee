@@ -10,28 +10,40 @@ Vee 是一个**非官方的第三方微博 Android 客户端**，使用 Kotlin +
 - **个人主页与内容管理**：个人主页、相册分类、收藏、历史、草稿箱与编辑资料。
 - **细腻的转场与手势**：预测返回 + 统一手势动画；图片查看器/视频与源缩略图共享元素过渡，长图、实况返回原位不跳动。
 - **轻量、无广告**：release 包体积约 9MB，无第三方广告 SDK。
+- **完整的“关于 Vee”与许可证清单**：顶部显示真实 App 图标与版本信息；从实际打包进 release 的运行时依赖生成开源组件清单，可在应用内查看组件名、版本与许可证；同时保留诊断日志入口、GitHub Releases 与 Telegram 群入口（唯一入口位于关于页）。
+- **应用内检查与下载更新**：进入关于页不会自动联网检查，只有手动点击“检查更新”才读取 GitHub Releases 的 `latest.json`；支持检查中/已是最新/发现新版本/失败重试状态、字节与百分比进度、取消/重试下载；下载后校验大小、SHA-256、包名、versionCode 与 APK 签名证书，全部通过后才交给系统安装器确认，不静默安装、不自动重启、不清用户数据。
+- **简洁的设置说明**：微博设置页各条目使用单行正向说明（只描述开启后的效果），阅读、刷新、通知、播放与链接打开设置一目了然。
 - **可自检的诊断能力**：端内诊断日志默认关闭，开启后可查看/导出启动、查看器、性能等诊断信息，崩溃日志始终保留。
-- **GitHub 自动构建更新**：每次 release 由 GitHub Actions 自动构建、校验签名并发布；支持 SHA-256 校验与 `latest.json` 更新清单。
+- **GitHub Actions 自动构建**：每次 release 由 GitHub Actions 构建并校验固定签名，生成 `.sha256`、`.certs.txt` 与 `latest.json` 等面向用户的发布文件。
 
 ## 下载与安装
 
-1. 打开 [Releases](https://github.com/fantasy467/Vee/releases)，下载最新 `vee-<versionCode>-<versionName>-release.apk`。
+1. 打开 [Releases](https://github.com/fantasy467/Vee/releases)，下载最新 `vee-<versionCode>-<versionName>-release.apk`；或在应用内“我的 → 关于 Vee → 检查更新”下载并校验后交给系统安装器安装。
 2. 每个 Release 附带 `.sha256` 校验文件与 `latest.json` 更新清单；支持覆盖安装旧版本并保留登录状态。
-3. 如果系统提示签名不一致，请先卸载其他来源的 Vee 包再安装，不要混装。
+3. 应用内更新会校验 APK 的 SHA-256 与签名证书（`cccc656ad127edbb7f950f8bc5c419df172d001fbf5647a19e426efd653fbaf6`）与当前包一致；若系统提示“未知来源应用”，请按页面引导允许后返回重试；若签名不一致，请先卸载其他来源的 Vee 包再安装，不要混装。
+4. 如手动检查更新失败，可在关于页直接打开 GitHub Releases 手动下载；Telegram 群提供备用交流入口。
 
 ## 签名校验
 
 - 签名证书 SHA-256：`cccc656ad127edbb7f950f8bc5c419df172d001fbf5647a19e426efd653fbaf6`
-- 与历史 Vee 安装包签名一致，可直接覆盖安装；每个 Release 的 SHA-256 见资产 `.sha256` 文件。
+- 与历史 Vee 安装包签名一致，可直接覆盖安装；每个 Release 的 SHA-256 见资产 `.sha256` 文件，APK 内证书指纹见 `.certs.txt`。
+- 应用内下载更新会再次核对 `.sha256` 与 `latest.json` 中的 SHA-256 摘要、APK 大小、包名、versionCode 与签名证书；任一不通过就删除坏包并拒绝安装。
 
 ## 版本更新
 
 - 每个 Release 页面都包含该版本的实际更新内容与已知问题，下载前可先查看。
-- `latest.json` 提供当前版本号、APK 文件名、SHA-256、大小与下载地址。
+- `latest.json` 提供当前 versionCode、versionName、APK URL、SHA-256、大小与 tag；应用内“关于 Vee → 检查更新”据此与当前应用版本号比较。
+- 应用内更新只做前台下载、校验与拉起系统安装器，不提供静默安装或自动重启。
+
+## 性能与体验
+
+- 首页与详情长文截断测量、转发原博全文裁切测量移到共享单后台线程，配合有界 LRU 缓存，避免首屏和滚动关键路径同步测量。
+- 信息流去重/覆盖改为单次遍历；图片/视频封面的尺寸计算不再为每张卡片建立额外子组合；查看器长图分块解码按 key 单飞去重并限制并发。
+- 诊断日志默认关闭；开启后可通过 `perf_frame` 按路由输出帧统计（transition/steady、p95、jank 比例、layout/draw/gpu 分位）。
 
 ## 反馈与交流
 
-- Telegram 群：<https://t.me/App_Vee_Group>
+- Telegram 群：请通过 Vee 应用内“我的 → 关于 Vee”入口加入。
 - GitHub Issues：<https://github.com/fantasy467/Vee/issues>
 
 ## 免责声明
