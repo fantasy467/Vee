@@ -44,7 +44,7 @@ Vee 选择了**纯 Material 3 Expressive** 的方向：没有在现成客户端�
 
 ## 下载与安装
 
-1. 打开 [Releases](https://github.com/fantasy467/Vee/releases) 下载最新版 `vee-<版本号>-release.apk`（例如 `vee-1.5.0-release.apk`）；也可以打开应用内“我的 → 关于 Vee → 检查更新”，下载并校验后交给系统安装器安装。
+1. 打开 [Releases](https://github.com/fantasy467/Vee/releases) 下载最新版 `vee-<版本号>-release.apk`（例如 `vee-1.5.1-release.apk`）；也可以打开应用内“我的 → 关于 Vee → 检查更新”，下载并校验后交给系统安装器安装。
 2. 每个 Release 均附带 `.sha256` 校验文件与 `latest.json` 更新清单；支持覆盖安装旧版本并保留登录状态。
 3. 应用内更新会核对 APK 的 SHA-256 与签名证书是否与当前安装包一致（签名证书指纹见下方“签名校验”）。若系统提示“未知来源应用”，按页面引导允许安装权限后返回重试；若提示签名不一致，请先卸载其他来源的 Vee 后重新安装，不要混装。
 4. 手动检查更新失败时，可到“关于 Vee”打开 [GitHub Releases](https://github.com/fantasy467/Vee/releases) 手动下载；[Telegram 频道](https://t.me/App_Vee)会同步发布更新通知，[Telegram 群](https://t.me/App_Vee_Group)提供备用交流入口。
