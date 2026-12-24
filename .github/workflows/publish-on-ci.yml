@@ -1,0 +1,57 @@
+name: Publish release from Vee-Code CI
+
+on:
+  push:
+    branches:
+      - ci-release
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vee-public-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout incoming release commit
+        uses: actions/checkout@v5
+
+      - name: Publish GitHub Release and sync README
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          eval "$(python3 -c "import json,shlex;d=json.load(open('latest.json'));m={'CODE':'versionCode','NAME':'versionName','APK':'apk','TAG':'tag','SHA':'sha256'};print('\n'.join(k+'='+shlex.quote(str(d[v])) for k,v in m.items()))")"
+          test -f "$APK"
+          test -f "${APK}.sha256"
+          test -f latest.json
+          test -f release-notes.md
+          NOTES=$(cat release-notes.md)
+          TITLE="Vee ${NAME}"
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" "$APK" "${APK}.sha256" latest.json \
+              -R "$GITHUB_REPOSITORY" --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release upload "$TAG" "$APK" "${APK}.sha256" latest.json \
+              -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --title "$TITLE" --notes "$NOTES" --latest
+          fi
+          if [ -f README.md ]; then
+            CONTENT=$(base64 -w0 README.md)
+            SHA=$(gh api "repos/$GITHUB_REPOSITORY/contents/README.md" --jq .sha 2>/dev/null || true)
+            if [ -n "$SHA" ]; then
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/README.md" \
+                -f message="Docs: sync README for v${NAME}" \
+                -f content="$CONTENT" -f sha="$SHA" -f branch=main >/dev/null
+            else
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/README.md" \
+                -f message="Docs: add README for v${NAME}" \
+                -f content="$CONTENT" -f branch=main >/dev/null
+            fi
+            echo "Synced README.md to main."
+          fi
+          echo "Published $TAG to https://github.com/$GITHUB_REPOSITORY/releases"
